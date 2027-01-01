@@ -338,6 +338,17 @@ abstract class MysqlLinkTest extends MysqlTestCase
         $this->assertInstanceOf(MysqlResult::class, $result);
     }
 
+    public function testExecuteWithBoundAndNullParameters(): void
+    {
+        $db = $this->getLink();
+        $statement = $db->prepare("SELECT ? AS a, :data AS b, ? AS c, ? AS d");
+        $statement->bind("data", "bound");
+
+        $result = $statement->execute(["first", null, "last"]);
+
+        self::assertSame(["a" => "first", "b" => "bound", "c" => null, "d" => "last"], $result->fetchRow());
+    }
+
     public function testExecuteWithInvalidQuery(): void
     {
         $this->expectException(SqlQueryError::class);

@@ -464,15 +464,13 @@ class ConnectionProcessor implements SqlTransientResource
 
             $paramCount = \count($params);
             $bound = (!empty($data) || !empty($prebound)) ? 1 : 0;
-            $types = [];
+            $types = '';
             $values = [];
 
             if ($paramCount) {
-                $args = $data + \array_fill(0, $paramCount, null);
-                \ksort($args);
-                $args = \array_slice($args, 0, $paramCount);
                 $paramList = \str_repeat("\0", ($paramCount + 7) >> 3);
-                foreach ($args as $paramId => $param) {
+                for ($paramId = 0; $paramId < $paramCount; ++$paramId) {
+                    $param = $data[$paramId] ?? null;
                     if ($param === null) {
                         $offset = ($paramId >> 3);
                         $paramList[$offset] = $paramList[$offset] | \chr(1 << ($paramId & 0x7));
@@ -491,7 +489,7 @@ class ConnectionProcessor implements SqlTransientResource
                             default => MysqlDataType::VarString,
                         };
 
-                        $types[] = MysqlDataType::encodeInt16($preboundType->value);
+                        $types .= MysqlDataType::encodeInt16($preboundType->value);
 
                         continue;
                     }
@@ -505,14 +503,14 @@ class ConnectionProcessor implements SqlTransientResource
                         default => MysqlEncodedValue::fromValue($param),
                     };
 
-                    $types[] = MysqlDataType::encodeInt16($encodedValue->getType()->value);
+                    $types .= MysqlDataType::encodeInt16($encodedValue->getType()->value);
                     $values[] = $encodedValue->getBytes();
                 }
 
                 $payload[] = $paramList;
                 $payload[] = \chr($bound);
                 if ($bound) {
-                    $payload[] = \implode($types);
+                    $payload[] = $types;
                     $payload[] = \implode($values);
                 }
             }
