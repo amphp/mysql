@@ -106,10 +106,14 @@ final class MysqlConnectionStatement implements MysqlStatement
         }
 
         do {
-            $realId = -1;
-            while (isset($this->named[++$realId]) || $i-- > 0) {
-                if (!\is_numeric($paramId) && isset($this->named[$realId]) && $this->named[$realId] === $paramId) {
-                    break;
+            if (!$this->named) {
+                $realId = $i;
+            } else {
+                $realId = -1;
+                while (isset($this->named[++$realId]) || $i-- > 0) {
+                    if (!\is_numeric($paramId) && isset($this->named[$realId]) && $this->named[$realId] === $paramId) {
+                        break;
+                    }
                 }
             }
 
