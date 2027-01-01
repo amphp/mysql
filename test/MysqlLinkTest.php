@@ -7,6 +7,7 @@ use Amp\Mysql\MysqlColumnDefinition;
 use Amp\Mysql\MysqlConfig;
 use Amp\Mysql\MysqlDataType;
 use Amp\Mysql\MysqlLink;
+use Amp\Mysql\MysqlQueryError;
 use Amp\Mysql\MysqlResult;
 use Amp\Sql\SqlQueryError;
 use function Amp\async;
@@ -57,11 +58,30 @@ abstract class MysqlLinkTest extends MysqlTestCase
     public function testQueryWithInvalidQuery()
     {
         $this->expectException(SqlQueryError::class);
+        $this->expectExceptionCode(1064);
         $this->expectExceptionMessage('You have an error in your SQL syntax');
 
         $db = $this->getLink();
 
         $db->query("SELECT & FROM main WHERE a = 1");
+    }
+
+    public function testDuplicateKeyErrorDetails(): void
+    {
+        $db = $this->getLink();
+        $query = "INSERT INTO main (id) VALUES (?)";
+        $statement = $db->prepare($query);
+
+        try {
+            $statement->execute([1]);
+            self::fail("Expected a duplicate key error.");
+        } catch (SqlQueryError $error) {
+            self::assertSame(1062, $error->getCode());
+            self::assertInstanceOf(MysqlQueryError::class, $error);
+            self::assertSame("23000", $error->getSqlState());
+            self::assertSame($query, $error->getQuery());
+            self::assertStringStartsWith("MySQL error (1062): #23000 ", $error->getMessage());
+        }
     }
 
     public function testMultiStmt()
@@ -269,6 +289,7 @@ abstract class MysqlLinkTest extends MysqlTestCase
     public function testPrepareWithInvalidQuery(): void
     {
         $this->expectException(SqlQueryError::class);
+        $this->expectExceptionCode(1064);
         $this->expectExceptionMessage('You have an error in your SQL syntax');
 
         $db = $this->getLink();

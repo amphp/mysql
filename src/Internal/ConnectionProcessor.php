@@ -12,12 +12,12 @@ use Amp\Future;
 use Amp\Mysql\MysqlColumnDefinition;
 use Amp\Mysql\MysqlConfig;
 use Amp\Mysql\MysqlDataType;
+use Amp\Mysql\MysqlQueryError;
 use Amp\Mysql\MysqlResult;
 use Amp\Parser\Parser;
 use Amp\Socket\Socket;
 use Amp\Sql\SqlConnectionException;
 use Amp\Sql\SqlException;
-use Amp\Sql\SqlQueryError;
 use Amp\Sql\SqlTransientResource;
 use Revolt\EventLoop;
 
@@ -710,12 +710,18 @@ class ConnectionProcessor implements SqlTransientResource
         $deferred = $this->result ?? $this->dequeueDeferred();
 
         // normal error
-        $exception = new SqlQueryError(\sprintf(
+        $message = \sprintf(
             'MySQL error (%d): %s %s',
             $this->metadata->errorCode,
             $this->metadata->errorState ?? 'Unknown state',
             $this->metadata->errorMsg,
-        ), $this->query ?? '');
+        );
+        $exception = new MysqlQueryError(
+            $message,
+            $this->metadata->errorCode,
+            $this->metadata->errorState === null ? null : \substr($this->metadata->errorState, 1),
+            $this->query ?? '',
+        );
 
         $this->result = null;
         $this->query = null;

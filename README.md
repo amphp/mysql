@@ -50,6 +50,10 @@ foreach ($result as $row) {
 }
 ```
 
+When the server reports a query error, the driver throws an `Amp\Mysql\MysqlQueryError`.
+Use `getCode()` for the numeric MySQL error code and `getSqlState()` for the five-character SQLSTATE, if available.
+Existing `catch (Amp\Sql\SqlQueryError $error)` handlers also catch this error.
+
 ## Versioning
 
 `amphp/mysql` follows the [semver](http://semver.org/) semantic versioning specification like all other `amphp` packages.
