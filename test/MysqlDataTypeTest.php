@@ -86,6 +86,27 @@ class MysqlDataTypeTest extends MysqlTestCase
         }
     }
 
+    public function testUnsignedBigIntInPreparedStatement(): void
+    {
+        if (\PHP_INT_SIZE < 8) {
+            self::markTestSkipped('Decoding BIGINT requires 64-bit PHP.');
+        }
+
+        $statement = $this->connection->prepare(<<<SQL
+            SELECT CAST(9223372036854775807 AS UNSIGNED) AS signed_max,
+                   CAST(9223372036854775808 AS UNSIGNED) AS overflow_value,
+                   CAST(18446744073709551615 AS UNSIGNED) AS unsigned_max,
+                   CAST(-1 AS SIGNED) AS negative_value
+            SQL);
+
+        self::assertSame([
+            "signed_max" => \PHP_INT_MAX,
+            "overflow_value" => "9223372036854775808",
+            "unsigned_max" => "18446744073709551615",
+            "negative_value" => -1,
+        ], $statement->execute()->fetchRow());
+    }
+
     public function provideJsonData(): array
     {
         return [
