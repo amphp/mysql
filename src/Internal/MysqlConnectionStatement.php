@@ -21,7 +21,7 @@ final class MysqlConnectionStatement implements MysqlStatement
 
     private array $named = [];
 
-    /** @var array<string> */
+    /** @var array<array-key, true> */
     private array $prebound = [];
 
     private ?ConnectionProcessor $processor;
@@ -116,8 +116,7 @@ final class MysqlConnectionStatement implements MysqlStatement
             $this->getProcessor()->bindParam($this->statementId, $realId, $data);
         } while (isset($array) && $i = \next($array));
 
-        $prior = $this->prebound[$paramId] ?? '';
-        $this->prebound[$paramId] = $prior . $data;
+        $this->prebound[$paramId] = true;
     }
 
     #[\Override]
