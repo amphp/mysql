@@ -278,6 +278,17 @@ abstract class MysqlLinkTest extends MysqlTestCase
         $statement->execute(); // Some implementations do not throw until execute() is called.
     }
 
+    public function testBindParameterInChunks(): void
+    {
+        $db = $this->getLink();
+        $statement = $db->prepare("SELECT :data AS value");
+        $statement->bind("data", "a\0");
+        $statement->bind("data", "");
+        $statement->bind("data", "b");
+
+        self::assertSame(["value" => "a\0b"], $statement->execute()->fetchRow());
+    }
+
     public function testBindWithInvalidParamId(): void
     {
         $this->expectException(\Error::class);

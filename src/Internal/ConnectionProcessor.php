@@ -450,7 +450,7 @@ class ConnectionProcessor implements SqlTransientResource
      * call of this method ...
      *
      * @param list<MysqlColumnDefinition> $params
-     * @param array<int, string> $prebound
+     * @param array<int, true> $prebound
      * @param array<int, mixed> $data
      */
     public function execute(int $stmtId, string $query, array $params, array $prebound, array $data = []): Future
