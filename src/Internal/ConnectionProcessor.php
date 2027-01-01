@@ -1272,12 +1272,18 @@ class ConnectionProcessor implements SqlTransientResource
     {
         \assert(!$this->socket->isClosed(), 'The connection was closed during a call to write');
 
-        while (\strlen($packet) >= self::MAX_PACKET_LENGTH) {
-            $this->sendPacket(\substr($packet, 0, self::MAX_PACKET_LENGTH));
-            $packet = \substr($packet, self::MAX_PACKET_LENGTH);
+        if (\strlen($packet) < self::MAX_PACKET_LENGTH) {
+            $this->sendPacket($packet);
+            return;
         }
 
-        $this->sendPacket($packet);
+        $offset = 0;
+        do {
+            $this->sendPacket(\substr($packet, $offset, self::MAX_PACKET_LENGTH));
+            $offset += self::MAX_PACKET_LENGTH;
+        } while (\strlen($packet) - $offset >= self::MAX_PACKET_LENGTH);
+
+        $this->sendPacket(\substr($packet, $offset));
     }
 
     /**

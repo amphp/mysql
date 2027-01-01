@@ -5,6 +5,7 @@ namespace Amp\Mysql\Test;
 use Amp\CancelledException;
 use Amp\DeferredCancellation;
 use Amp\DeferredFuture;
+use Amp\Mysql\Internal\ConnectionProcessor;
 use Amp\Mysql\MysqlConnection;
 use Amp\Mysql\MysqlLink;
 use Amp\Mysql\SocketMysqlConnector;
@@ -81,6 +82,20 @@ class MysqlConnectionTest extends MysqlLinkTest
         $cancellation = $source->getCancellation();
         $source->cancel();
         connect($this->getConfig(), $cancellation);
+    }
+
+    public function testQueryAtPacketBoundary(): void
+    {
+        $db = $this->getLink();
+        $limit = $db->query('SELECT @@max_allowed_packet AS size')->fetchRow()['size'];
+        if ($limit <= ConnectionProcessor::MAX_PACKET_SIZE + 1) {
+            $this->markTestSkipped('Requires max_allowed_packet above 16 MiB');
+        }
+
+        // The command byte and the first alias character fill the packet.
+        $length = ConnectionProcessor::MAX_PACKET_SIZE - 2;
+        $this->assertSame(['a' => 1], $db->query(\str_pad('SELECT 1 AS ', $length) . 'a')->fetchRow());
+        $this->assertSame(['ab' => 1], $db->query(\str_pad('SELECT 1 AS ', $length) . 'ab')->fetchRow());
     }
 
     public function testDoubleClose()
