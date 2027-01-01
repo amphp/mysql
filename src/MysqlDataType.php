@@ -68,9 +68,8 @@ enum MysqlDataType: int
                 return self::decodeString($bytes, $offset);
 
             case self::LongLong:
-                return $unsigned
-                    ? self::decodeUnsigned64($bytes, $offset)
-                    : self::decodeInt64($bytes, $offset);
+                $value = self::decodeInt64($bytes, $offset);
+                return $unsigned && $value < 0 ? \sprintf('%u', $value) : $value;
 
             case self::Long:
             case self::Int24:
