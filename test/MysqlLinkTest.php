@@ -266,6 +266,17 @@ abstract class MysqlLinkTest extends MysqlTestCase
         $this->assertInstanceOf(MysqlResult::class, $result);
     }
 
+    public function testBindPositionalParametersOutOfOrder(): void
+    {
+        $db = $this->getLink();
+        $statement = $db->prepare("SELECT CONCAT(?, ?, ?) AS value");
+        $statement->bind(2, "c");
+        $statement->bind(0, "a");
+        $statement->bind(1, "b");
+
+        self::assertSame(["value" => "abc"], $statement->execute()->fetchRow());
+    }
+
     public function testPrepareWithInvalidQuery(): void
     {
         $this->expectException(SqlQueryError::class);
